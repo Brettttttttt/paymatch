@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: paymatch
+  datasource:
+    url: ${PAYMATCH_DB_URL:jdbc:postgresql://localhost:5433/paymatch}
+    username: ${PAYMATCH_DB_USER:paymatch_web}
+    password: ${PAYMATCH_DB_PASSWORD:local-only}
+  flyway:
+    user: ${PAYMATCH_DB_OWNER:paymatch_owner}
+    password: ${PAYMATCH_DB_OWNER_PASSWORD:local-only}
