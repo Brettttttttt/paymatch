@@ -1,0 +1,13 @@
+# Personal notes and real data
+private/
+*.local.csv
+.env
+
+# Build output
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Editors
+.idea/
+*.iml
+.vscode/
