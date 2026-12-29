@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChartNoAxesColumn, FileUp, HistoryIcon, Layers, ReceiptText } from "lucide-react";
 import { useEffect } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import { api, type Session } from "./api";
+import { Brand } from "./components/Brand";
 import { Empty, Problem } from "./components/Feedback";
+import { MoneyStatus } from "./components/MoneyLine";
 import { formatMoment } from "./dates";
 import { HistoryPage } from "./pages/HistoryPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -13,11 +16,11 @@ import { WelcomePage } from "./pages/WelcomePage";
 import { useAction } from "./useAction";
 
 const screens = [
-  { path: "/overview", name: "Overview" },
-  { path: "/import", name: "Import" },
-  { path: "/review", name: "Review" },
-  { path: "/invoices", name: "Invoices" },
-  { path: "/history", name: "History" },
+  { path: "/overview", name: "Overview", Icon: ChartNoAxesColumn },
+  { path: "/import", name: "Import", Icon: FileUp },
+  { path: "/review", name: "Review", Icon: Layers },
+  { path: "/invoices", name: "Invoices", Icon: ReceiptText },
+  { path: "/history", name: "History", Icon: HistoryIcon },
 ];
 
 export function App() {
@@ -40,6 +43,7 @@ export function App() {
 function SignedIn({ session }: { session: Session }) {
   const queries = useQueryClient();
   const { pathname } = useLocation();
+  const totals = useQuery({ queryKey: ["overview"], queryFn: api.overview });
   const logout = useAction(api.logout, () => {
     // Nothing from this login may be left for the next person who uses the browser.
     queries.clear();
@@ -57,16 +61,17 @@ function SignedIn({ session }: { session: Session }) {
         Skip to content
       </a>
       <header className="top">
-        <span className="brand">PayMatch</span>
+        <Brand />
         <nav aria-label="Screens">
-          {screens.map(({ path, name }) => (
+          {screens.map(({ path, name, Icon }) => (
             <NavLink key={path} to={path}>
+              <Icon size={20} aria-hidden="true" />
               {name}
             </NavLink>
           ))}
         </nav>
         <span className="who">
-          <span className="workspace">{session.workspaceName}</span>
+          <span className={session.demo ? "workspace demo" : "workspace"}>{session.workspaceName}</span>
           <button type="button" className="quiet" disabled={logout.isPending} onClick={() => logout.mutate()}>
             {session.demo ? "Leave demo" : "Log out"}
           </button>
@@ -77,6 +82,8 @@ function SignedIn({ session }: { session: Session }) {
           This is your own private demo with made-up data. It is deleted on {formatMoment(session.expiresAt)}.
         </aside>
       )}
+      {/* The overview shows the same amounts in full. */}
+      {pathname !== "/overview" && totals.data && totals.data.receivedMinor > 0 && <MoneyStatus totals={totals.data} />}
       <main className="page" id="main">
         <Problem error={logout.error} />
         <Routes>

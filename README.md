@@ -4,6 +4,8 @@ PayMatch checks whether a business was paid correctly. It compares invoices with
 
 **[Try the live demo](https://paymatch.47-130-254-54.sslip.io)**. It needs no sign-up, uses made-up data, and is deleted after 24 hours.
 
+![A payment of RM700.00 lying on top of its RM1,200.00 invoice, which leaves RM500.00 still owed](docs/images/review.png)
+
 ## Run the tests
 
 You need Java 25 and Docker.

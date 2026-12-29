@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api, type Invoice } from "../api";
 import { Empty, Pager, Problem } from "../components/Feedback";
 import { formatDay } from "../dates";
@@ -10,8 +11,11 @@ import { statusNames } from "../words";
 const filters = { ALL: "All", ...statusNames };
 
 export function InvoicesPage() {
-  const [filter, setFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
+  // The filter and the search are part of the address, so a reload or a shared link shows the same list.
+  const [address, setAddress] = useSearchParams();
+  const asked = address.get("status") ?? "ALL";
+  const filter = asked in filters ? asked : "ALL";
+  const [search, setSearch] = useState(address.get("search") ?? "");
   const [page, setPage] = useState(0);
   const term = useDeferredValue(search);
   const invoices = useQuery({
@@ -19,6 +23,18 @@ export function InvoicesPage() {
     queryFn: () => api.invoices(filter, term, page),
     placeholderData: keepPreviousData,
   });
+
+  function show(name: "status" | "search", value: string) {
+    setPage(0);
+    setAddress(
+      (current) => {
+        if (value === "" || value === "ALL") current.delete(name);
+        else current.set(name, value);
+        return current;
+      },
+      { replace: true },
+    );
+  }
 
   return (
     <>
@@ -32,10 +48,7 @@ export function InvoicesPage() {
                 type="radio"
                 name="status"
                 checked={filter === value}
-                onChange={() => {
-                  setFilter(value);
-                  setPage(0);
-                }}
+                onChange={() => show("status", value)}
               />
               <span>{name}</span>
             </label>
@@ -45,11 +58,13 @@ export function InvoicesPage() {
           <span className="hidden">Search by number or customer</span>
           <input
             type="search"
-            placeholder="Number or customer"
+            name="search"
+            autoComplete="off"
+            placeholder="INV-005 or Rimba…"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
-              setPage(0);
+              show("search", event.target.value);
             }}
           />
         </label>
@@ -75,23 +90,21 @@ function InvoiceItem({ invoice }: { invoice: Invoice }) {
     () => api.voidInvoice(invoice.id, reason),
     () => setVoiding(false),
   );
-  const paidShare = `${(invoice.paidMinor / invoice.amountMinor) * 100}%`;
 
   return (
     <li className={invoice.status === "VOIDED" ? "faded" : undefined}>
       <div>
-        <strong>{invoice.number}</strong>
-        <span>{invoice.customerName}</span>
+        <span className="tag">{invoice.number}</span>
+        <strong>{invoice.customerName}</strong>
       </div>
       <div className="invoice-money">
         <span>
-          {formatMoney(invoice.amountMinor)}
-          {invoice.status === "PARTLY_PAID" && `, ${formatMoney(invoice.owedMinor)} still owed`}
+          <strong>{formatMoney(invoice.amountMinor)}</strong>
+          {invoice.status === "PARTLY_PAID" && ` ${formatMoney(invoice.owedMinor)} still owed`}
         </span>
         {invoice.status !== "VOIDED" && (
-          <span className="fit-track" aria-hidden="true">
-            <span className="bar covered" style={{ width: paidShare }} />
-            {invoice.owedMinor > 0 && <span className="bar gap rest" />}
+          <span className="paid-line" aria-hidden="true">
+            <span style={{ transform: `scaleX(${invoice.paidMinor / invoice.amountMinor})` }} />
           </span>
         )}
       </div>
@@ -117,7 +130,7 @@ function InvoiceItem({ invoice }: { invoice: Invoice }) {
           <p>A voided invoice no longer counts as owed. This cannot be reversed.</p>
           <label>
             Why is {invoice.number} wrong?
-            <input required autoFocus maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+            <input name="reason" autoComplete="off" required autoFocus maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
           </label>
           <Problem error={voidInvoice.error} />
           <div className="actions">

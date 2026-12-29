@@ -3,7 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 const screens = ["Overview", "Import", "Review", "Invoices", "History"];
 
-const payment = (page: Page, text: string) => page.getByRole("listitem").filter({ hasText: text }).filter({ has: page.getByRole("heading") });
+/** Opens a waiting payment from the list, and returns its sheet. */
+async function open(page: Page, text: string) {
+  await page.getByRole("navigation", { name: /payments/i }).getByRole("button", { name: text }).click();
+  return page.getByRole("article");
+}
+
+/** The sample payment that belongs to each invoice. */
+const waiting = { "INV-002": "RM700.00", "INV-003": "RM320.00", "INV-004": "RM250.00", "INV-006": "RM180.00" };
 
 async function startDemo(page: Page) {
   await page.goto("/");
@@ -28,12 +35,13 @@ test("every payment can be accounted for, and the books agree", async ({ page })
   await startDemo(page);
 
   await page.getByRole("button", { name: "Approve all strong matches" }).click();
-  for (const invoice of ["INV-002", "INV-003", "INV-004", "INV-006"]) {
+  for (const [invoice, amount] of Object.entries(waiting)) {
+    await open(page, amount);
     await page.getByRole("button", { name: `Approve ${invoice}` }).click();
     await expect(page.getByRole("button", { name: `Approve ${invoice}` })).toBeHidden();
   }
 
-  const cash = payment(page, "CASH DEPOSIT");
+  const cash = await open(page, "CASH DEPOSIT");
   await cash.getByRole("button", { name: "Match by hand" }).click();
   await cash.getByRole("checkbox", { name: "INV-005" }).check();
   await cash.getByRole("textbox", { name: "Amount for INV-005" }).fill("200");
@@ -41,9 +49,10 @@ test("every payment can be accounted for, and the books agree", async ({ page })
   await expect(cash.getByRole("button", { name: "Match by hand" })).toBeDisabled();
   await cash.getByRole("textbox", { name: "Amount for INV-005" }).fill("90");
   await cash.getByRole("button", { name: "Match by hand" }).click();
-  await expect(cash).toBeHidden();
+  await expect(page.getByRole("button", { name: "CASH DEPOSIT" })).toBeHidden();
 
-  const extra = payment(page, "left of RM320.00");
+  const extra = await open(page, "RM20.00")
+  await expect(extra.getByText("left of RM320.00")).toBeVisible();
   await extra.getByRole("button", { name: "Explain this money" }).click();
   await extra.getByLabel("Where did it come from?").selectOption("Customer credit");
   await extra.getByLabel("Note").fill("Paid too much for INV-003");
@@ -81,6 +90,32 @@ test("a wrong invoice can be voided with a reason", async ({ page }) => {
   await page.getByText("Voided", { exact: true }).first().click();
   await expect(page.getByText("Sent to the wrong customer")).toBeVisible();
   await expect(page.getByText("INV-001")).toBeHidden();
+});
+
+test("a list that loads during a change does not keep the old answer", async ({ page }) => {
+  await startDemo(page);
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByRole("button", { name: "Void INV-005" }).click();
+  await page.getByLabel("Why is INV-005 wrong?").fill("Sent to the wrong customer");
+
+  // The server answers the list first, then voids the invoice, and the old list arrives last.
+  const listRead = Promise.withResolvers<void>();
+  const voided = page.waitForResponse("**/void");
+  await page.route("**/void", async (route) => {
+    await listRead.promise;
+    await route.continue();
+  });
+  await page.route("**/invoices?status=VOIDED*", async (route) => {
+    const oldList = await route.fetch();
+    listRead.resolve();
+    await voided;
+    await new Promise((done) => setTimeout(done, 200));
+    await route.fulfill({ response: oldList }).catch(() => undefined);
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Void invoice" }).click();
+  await page.getByText("Voided", { exact: true }).first().click();
+
+  await expect(page.getByText("Sent to the wrong customer")).toBeVisible();
 });
 
 test("a login that has ended leads back to the welcome screen", async ({ page, context }) => {

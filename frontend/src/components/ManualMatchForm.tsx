@@ -4,7 +4,7 @@ import { api, type Allocation, type Invoice, type Payment } from "../api";
 import { formatMoney, parseMoney, toInput } from "../money";
 import { useAction } from "../useAction";
 import { Problem } from "./Feedback";
-import { FitBars } from "./FitBars";
+import { Fit } from "./Fit";
 
 type Choice = { invoice: Invoice; text: string };
 
@@ -94,7 +94,9 @@ export function ManualMatchForm({
         Find an unpaid invoice
         <input
           type="search"
-          placeholder="Number or customer"
+          name="search"
+          autoComplete="off"
+          placeholder="INV-005 or Rimba…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -108,7 +110,7 @@ export function ManualMatchForm({
               <label className="pick">
                 <input type="checkbox" checked={choice !== undefined} onChange={() => toggle(invoice)} />
                 <span>
-                  {invoice.number}, {invoice.customerName}
+                  <span className="tag">{invoice.number}</span> {invoice.customerName}
                   <small>{formatMoney(invoice.owedMinor)} owed</small>
                 </span>
               </label>
@@ -117,6 +119,8 @@ export function ManualMatchForm({
                   <span className="hidden">Amount for {invoice.number} in ringgit</span>
                   <span aria-hidden="true">RM</span>
                   <input
+                    name={`amount-${invoice.number}`}
+                    autoComplete="off"
                     inputMode="decimal"
                     value={choice.text}
                     onChange={(event) =>
@@ -135,7 +139,7 @@ export function ManualMatchForm({
       </ul>
       {found.data && options.length === 0 && <p>No unpaid invoice fits that search.</p>}
       {found.data?.hasMore && <p>Only the first 50 are shown. Search to find another.</p>}
-      {allocations.length > 0 && !warning && <FitBars paymentMinor={payment.leftMinor} allocations={allocations} />}
+      {allocations.length > 0 && !warning && <Fit paymentMinor={payment.leftMinor} allocations={allocations} />}
       {warning && (
         <p className="warning" role="alert">
           {warning}

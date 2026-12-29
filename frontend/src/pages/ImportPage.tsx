@@ -11,6 +11,9 @@ export function ImportPage({ demo }: { demo: boolean }) {
   return (
     <>
       <h1>Import</h1>
+      <p className="intro">
+        Import a file as often as you like. PayMatch skips every row it already has, so no money is counted twice.
+      </p>
       {demo ? (
         <DemoImport />
       ) : (
@@ -31,11 +34,9 @@ export function ImportPage({ demo }: { demo: boolean }) {
 function DemoImport() {
   const importAgain = useAction(api.importSampleAgain);
   return (
-    <section>
-      <p>
-        The demo uses sample files only, so that nobody uploads a real bank statement here. You can import the sample
-        bank file again to see that nothing is counted twice.
-      </p>
+    <section className="sheet">
+      <h2>Import the bank statement again</h2>
+      <p>The demo uses sample files only, so that nobody uploads a real bank statement here.</p>
       <button type="button" disabled={importAgain.isPending} onClick={() => importAgain.mutate(undefined)}>
         Import the sample bank file again
       </button>
@@ -62,6 +63,7 @@ function Upload({
   });
   return (
     <form
+      className="sheet"
       onSubmit={(event) => {
         event.preventDefault();
         if (file) upload.mutate(file);
@@ -72,8 +74,9 @@ function Upload({
         A CSV file with these columns: <span className="columns">{columns}</span>. Dates look like 2027-01-31.
       </p>
       <label>
-        {title} file
+        Choose or drop the {title.toLowerCase()} file
         <input
+          name="file"
           ref={input}
           type="file"
           accept=".csv,text/csv"

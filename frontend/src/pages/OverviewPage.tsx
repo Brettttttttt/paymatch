@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { api } from "../api";
+import { api, type Totals } from "../api";
 import { Empty, Problem } from "../components/Feedback";
-import { MoneyBand } from "../components/MoneyBand";
+import { MoneyLine, partsOf } from "../components/MoneyLine";
 import { formatMoney } from "../money";
 import { useAction } from "../useAction";
 
@@ -22,18 +22,16 @@ export function OverviewPage() {
             </p>
           </Empty>
         ) : (
-          <>
-            <MoneyBand totals={totals.data} />
-            {totals.data.unexplainedMinor > 0 && (
-              <p>
-                <Link to="/review">Review {formatMoney(totals.data.unexplainedMinor)} of unexplained money</Link>
-              </p>
-            )}
-          </>
+          <Money totals={totals.data} />
         ))}
       <section className="check">
-        <h2>Check the books</h2>
-        <p>Adds up every payment and invoice again from the original decisions, and compares the result with the totals above.</p>
+        <div>
+          <h2>Check the books</h2>
+          <p>
+            Adds up every payment and invoice again from the original decisions, and compares the result with the totals
+            above.
+          </p>
+        </div>
         <button type="button" className="second" disabled={check.isPending} onClick={() => check.mutate(undefined)}>
           Check the books
         </button>
@@ -58,5 +56,49 @@ export function OverviewPage() {
           ))}
       </section>
     </>
+  );
+}
+
+function Money({ totals }: { totals: Totals }) {
+  const unexplained = totals.unexplainedMinor > 0;
+  return (
+    <section className="money" aria-label="Money received">
+      <p className="headline">
+        {unexplained ? (
+          <>
+            <strong>{formatMoney(totals.unexplainedMinor)}</strong> of the {formatMoney(totals.receivedMinor)} you
+            received is still unexplained.
+          </>
+        ) : (
+          <>
+            You know where all <strong>{formatMoney(totals.receivedMinor)}</strong> came from.
+          </>
+        )}
+      </p>
+      {unexplained && (
+        <Link className="button" to="/review">
+          Review payments
+        </Link>
+      )}
+      <MoneyLine totals={totals} />
+      <dl>
+        {partsOf(totals).map(({ name, kind, amount }) => (
+          <div key={name}>
+            <dt>
+              <i className={`swatch ${kind}`} aria-hidden="true" />
+              {name}
+            </dt>
+            <dd>{formatMoney(amount)}</dd>
+          </div>
+        ))}
+        <div className="owed">
+          <dt>
+            <i className="swatch invoice" aria-hidden="true" />
+            Customers still owe
+          </dt>
+          <dd>{formatMoney(totals.owedMinor)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }

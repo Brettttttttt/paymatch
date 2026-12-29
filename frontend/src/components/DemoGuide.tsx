@@ -30,7 +30,7 @@ export function DemoGuide() {
       <ol>
         <li className={approved ? "done" : undefined}>
           <strong>Approve a match.</strong>{" "}
-          {approved ? `Done. ${formatMoney(totals.data?.matchedMinor ?? 0)} is matched.` : "The first one below is a good start."}
+          {approved ? `Done. ${formatMoney(totals.data?.matchedMinor ?? 0)} is matched.` : "The first payment below is a good start."}
         </li>
         <li className={proof ? "done" : undefined}>
           <strong>Import the same bank file again.</strong>{" "}

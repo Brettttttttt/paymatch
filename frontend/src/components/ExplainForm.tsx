@@ -33,7 +33,7 @@ export function ExplainForm({
       <h3>Explain {formatMoney(payment.leftMinor)}</h3>
       <label>
         Where did it come from?
-        <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+        <select name="category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>
           {Object.entries(categoryNames).map(([value, name]) => (
             <option key={value} value={value}>
               {name}
@@ -43,7 +43,7 @@ export function ExplainForm({
       </label>
       <label>
         Note
-        <input required maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
+        <input name="note" autoComplete="off" placeholder="Paid for a walk-in order…" required maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
       <Problem error={explain.error} />
       <div className="actions">

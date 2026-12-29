@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api, type Payment, type Suggestion } from "../api";
 import { DemoGuide } from "../components/DemoGuide";
 import { ExplainForm } from "../components/ExplainForm";
 import { Empty, Pager, Problem } from "../components/Feedback";
-import { FitBars } from "../components/FitBars";
+import { Fit } from "../components/Fit";
 import { ManualMatchForm } from "../components/ManualMatchForm";
 import { formatDay } from "../dates";
 import { formatMoney } from "../money";
+import { pressTime } from "../motion";
 import { useAction } from "../useAction";
 import { confidenceNames } from "../words";
 
@@ -32,6 +33,26 @@ export function ReviewPage({ demo }: { demo: boolean }) {
   const undo = useAction(api.reverseMatch, () => setNotice({ text: "Reversed. The payment is back in the list." }));
 
   const items = payments.data?.items ?? [];
+  const [address, setAddress] = useSearchParams();
+  // When the open payment is finished and leaves the list, the next one takes its place.
+  const [place, setPlace] = useState(0);
+  const found = items.findIndex(({ id }) => id === address.get("payment"));
+  const open = items[found >= 0 ? found : Math.min(place, items.length - 1)];
+
+  // The pressed button disappears with its payment, so the keyboard continues at the next one.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const decided = useRef(false);
+  const step = open ? `${open.id} ${open.leftMinor} ${open.suggestions.length}` : "";
+  useEffect(() => {
+    if (decided.current) heading.current?.focus();
+    decided.current = false;
+  }, [step]);
+
+  function finish(next: Notice) {
+    decided.current = true;
+    setNotice(next);
+  }
+
   const hasStrong = items.some((payment) => payment.suggestions.some(({ confidence }) => confidence === "STRONG"));
   return (
     <>
@@ -57,11 +78,31 @@ export function ReviewPage({ demo }: { demo: boolean }) {
           </p>
         </Empty>
       )}
-      <ul className="payments">
-        {items.map((payment) => (
-          <PaymentItem key={payment.id} payment={payment} onDone={setNotice} />
-        ))}
-      </ul>
+      {open && (
+        <div className="desk">
+          <nav className="queue" aria-label="Payments to review">
+            <ul>
+              {items.map((payment, index) => (
+                <li key={payment.id}>
+                  <button
+                    type="button"
+                    aria-current={payment === open ? "true" : undefined}
+                    onClick={() => {
+                      setPlace(index);
+                      setAddress({ payment: payment.id }, { replace: true });
+                    }}
+                  >
+                    <strong>{formatMoney(payment.leftMinor)}</strong>
+                    <span>{payment.description}</span>
+                    <small>{hintFor(payment)}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <PaymentSheet key={step} payment={open} heading={heading} onDone={finish} />
+        </div>
+      )}
       <Pager page={page} hasMore={payments.data?.hasMore ?? false} onChange={setPage} />
       <div className="notice" role="status">
         {notice && (
@@ -82,53 +123,60 @@ export function ReviewPage({ demo }: { demo: boolean }) {
   );
 }
 
-function PaymentItem({ payment, onDone }: { payment: Payment; onDone: (notice: Notice) => void }) {
+function hintFor({ suggestions }: Payment) {
+  const [first, ...others] = suggestions;
+  if (!first) return "No invoice fits";
+  return others.length > 0 ? `${suggestions.length} invoices could fit` : confidenceNames[first.confidence];
+}
+
+function PaymentSheet({
+  payment,
+  heading,
+  onDone,
+}: {
+  payment: Payment;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+  onDone: (notice: Notice) => void;
+}) {
   const [form, setForm] = useState<"match" | "explain" | null>(null);
   const partlyUsed = payment.leftMinor < payment.amountMinor;
-
-  function finish(text: string, matchId?: string) {
-    setForm(null);
-    onDone({ text, matchId });
-  }
+  const finish = (text: string, matchId?: string) => onDone({ text, matchId });
 
   return (
-    <li className="payment">
-      <div className="payment-facts">
-        <h2>{formatMoney(payment.leftMinor)}</h2>
+    <article className="payment sheet">
+      <header>
+        <h2 ref={heading} tabIndex={-1}>
+          {formatMoney(payment.leftMinor)}
+        </h2>
         {partlyUsed && <p>left of {formatMoney(payment.amountMinor)}</p>}
         <p>
           <strong>{payment.description}</strong>
-          {payment.reference && `, reference ${payment.reference}`}
+          {payment.reference && `, reference ${payment.reference}`}, {formatDay(payment.bookedOn)}
         </p>
-        <p>{formatDay(payment.bookedOn)}</p>
-      </div>
-      <div className="payment-matches">
-        {payment.suggestions.length === 0 && !form && (
-          <p>
-            {partlyUsed ? "Nothing suggests where the rest belongs." : "No invoice fits this payment."} Match it by hand,
-            or explain where it came from.
-          </p>
-        )}
-        {payment.suggestions.length > 1 && (
-          <p>{payment.suggestions.length} invoices could fit. Approve the right one.</p>
-        )}
-        {payment.suggestions.map((suggestion) => (
-          <SuggestionItem key={suggestion.matchId} payment={payment} suggestion={suggestion} onDone={finish} />
-        ))}
-        {form === "match" && <ManualMatchForm payment={payment} onDone={finish} onCancel={() => setForm(null)} />}
-        {form === "explain" && <ExplainForm payment={payment} onDone={finish} onCancel={() => setForm(null)} />}
-        {!form && (
-          <div className="actions other">
-            <button type="button" className="quiet" onClick={() => setForm("match")}>
-              Match by hand
-            </button>
-            <button type="button" className="quiet" onClick={() => setForm("explain")}>
-              Explain this money
-            </button>
-          </div>
-        )}
-      </div>
-    </li>
+      </header>
+      {payment.suggestions.length === 0 && !form && (
+        <p>
+          {partlyUsed ? "Nothing suggests where the rest belongs." : "No invoice fits this payment."} Match it by hand,
+          or explain where it came from.
+        </p>
+      )}
+      {payment.suggestions.length > 1 && <p>{payment.suggestions.length} invoices could fit. Approve the right one.</p>}
+      {payment.suggestions.map((suggestion) => (
+        <SuggestionItem key={suggestion.matchId} payment={payment} suggestion={suggestion} onDone={finish} />
+      ))}
+      {form === "match" && <ManualMatchForm payment={payment} onDone={finish} onCancel={() => setForm(null)} />}
+      {form === "explain" && <ExplainForm payment={payment} onDone={finish} onCancel={() => setForm(null)} />}
+      {!form && (
+        <div className="actions other">
+          <button type="button" className="quiet" onClick={() => setForm("match")}>
+            Match by hand
+          </button>
+          <button type="button" className="quiet" onClick={() => setForm("explain")}>
+            Explain this money
+          </button>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -143,18 +191,25 @@ function SuggestionItem({
 }) {
   const invoices = suggestion.allocations.map((allocation) => allocation.invoiceNumber).join(", ");
   const amount = suggestion.allocations.reduce((sum, allocation) => sum + allocation.amountMinor, 0);
-  const approve = useAction(api.approve, () =>
-    onDone(`Approved. ${formatMoney(amount)} matched to ${invoices}.`, suggestion.matchId),
+  const approve = useAction(
+    async (matchId: string) => {
+      await Promise.all([api.approve(matchId), pressTime()]);
+    },
+    () => onDone(`Approved. ${formatMoney(amount)} matched to ${invoices}.`, suggestion.matchId),
   );
   const reject = useAction(api.reject, () => onDone(`Rejected. ${invoices} will not be suggested for this payment again.`));
-  const busy = approve.isPending || reject.isPending;
+  const busy = approve.isPending || approve.isSuccess || reject.isPending;
 
   return (
     <section className="suggestion" aria-label={`${confidenceNames[suggestion.confidence]}: ${invoices}`}>
       <p>
         <strong>{confidenceNames[suggestion.confidence]}.</strong> {suggestion.reason}.
       </p>
-      <FitBars paymentMinor={payment.leftMinor} allocations={suggestion.allocations} />
+      <Fit
+        paymentMinor={payment.leftMinor}
+        allocations={suggestion.allocations}
+        pressed={approve.isPending || approve.isSuccess}
+      />
       <Problem error={approve.error ?? reject.error} />
       <div className="actions">
         <button type="button" disabled={busy} onClick={() => approve.mutate(suggestion.matchId)}>
