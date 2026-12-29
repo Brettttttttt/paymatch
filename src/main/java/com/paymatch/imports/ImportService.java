@@ -47,7 +47,8 @@ public class ImportService {
 	}
 
 	@Transactional
-	public ImportResult importInvoices(Actor actor, String filename, byte[] content) {
+	public ImportResult importInvoices(Actor actor, String uploadName, byte[] content) {
+		String filename = ImportBatches.cleanFilename(uploadName);
 		List<ParsedRow<NewInvoice>> rows = InvoiceCsv.read(content);
 		lock.acquire(actor.workspaceId());
 
@@ -73,11 +74,12 @@ public class ImportService {
 
 		UUID importId = batches.start(actor, "INVOICES", filename);
 		ledger.addInvoices(actor.workspaceId(), importId, added);
-		return finish(actor, importId, added.size(), skipped);
+		return finish(actor, importId, filename, added.size(), skipped);
 	}
 
 	@Transactional
-	public ImportResult importBankTransactions(Actor actor, String filename, byte[] content) {
+	public ImportResult importBankTransactions(Actor actor, String uploadName, byte[] content) {
+		String filename = ImportBatches.cleanFilename(uploadName);
 		List<ParsedRow<NewBankTransaction>> rows = BankCsv.read(content);
 		lock.acquire(actor.workspaceId());
 
@@ -93,14 +95,15 @@ public class ImportService {
 							.strip()));
 			}
 		}
-		return finish(actor, importId, rows.size() - skipped.size(), skipped);
+		return finish(actor, importId, filename, rows.size() - skipped.size(), skipped);
 	}
 
 	/** Deletes the imported rows, so that a corrected file does not look like a duplicate. */
 	@Transactional
 	public void undo(Actor actor, UUID importId) {
 		lock.acquire(actor.workspaceId());
-		if (batches.isUndone(actor, importId)) {
+		ImportBatches.Batch batch = batches.find(actor, importId);
+		if (batch.undone()) {
 			throw new ConflictException("This import was already undone");
 		}
 		if (decisions.anyActive(actor.workspaceId(), importId)) {
@@ -109,13 +112,13 @@ public class ImportService {
 		decisions.deleteInactive(actor.workspaceId(), importId);
 		ledger.deleteImported(actor.workspaceId(), importId);
 		batches.markUndone(actor, importId);
-		audit.record(actor, AuditAction.IMPORT_UNDONE, importId, Map.of());
+		audit.record(actor, AuditAction.IMPORT_UNDONE, importId, Map.of("filename", batch.filename()));
 	}
 
-	private ImportResult finish(Actor actor, UUID importId, int added, List<SkippedRow> skipped) {
+	private ImportResult finish(Actor actor, UUID importId, String filename, int added, List<SkippedRow> skipped) {
 		batches.finish(importId, added, skipped.size());
 		audit.record(actor, AuditAction.IMPORT_ADDED, importId,
-				Map.of("rowsAdded", added, "rowsSkipped", skipped.size()));
+				Map.of("filename", filename, "rowsAdded", added, "rowsSkipped", skipped.size()));
 		matches.findMatches(actor);
 		return new ImportResult(importId, added, List.copyOf(skipped));
 	}

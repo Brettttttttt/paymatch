@@ -1,10 +1,8 @@
 package com.paymatch;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-import org.springframework.core.io.ClassPathResource;
+import com.paymatch.demo.SampleFiles;
 
 /** Builds the files that tests import. */
 final class Csv {
@@ -13,11 +11,11 @@ final class Csv {
 	}
 
 	static byte[] sampleInvoices() {
-		return sample("invoices.csv");
+		return SampleFiles.invoices();
 	}
 
 	static byte[] sampleBankTransactions() {
-		return sample("bank-transactions.csv");
+		return SampleFiles.bankTransactions();
 	}
 
 	static byte[] invoices(String... rows) {
@@ -30,15 +28,6 @@ final class Csv {
 
 	private static byte[] file(String header, String... rows) {
 		return (header + "\n" + String.join("\n", rows)).getBytes(StandardCharsets.UTF_8);
-	}
-
-	private static byte[] sample(String name) {
-		try {
-			return new ClassPathResource("sample/" + name).getContentAsByteArray();
-		}
-		catch (IOException ex) {
-			throw new UncheckedIOException(ex);
-		}
 	}
 
 }

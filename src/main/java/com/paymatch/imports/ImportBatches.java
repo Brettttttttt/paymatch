@@ -13,6 +13,9 @@ class ImportBatches {
 
 	private static final int MAX_FILENAME = 200;
 
+	record Batch(String filename, boolean undone) {
+	}
+
 	private final JdbcClient jdbc;
 
 	ImportBatches(JdbcClient jdbc) {
@@ -23,7 +26,7 @@ class ImportBatches {
 		return jdbc.sql("""
 				INSERT INTO import_batch (workspace_id, type, filename, rows_added, rows_skipped, created_by)
 				VALUES (?, ?, ?, 0, 0, ?) RETURNING id""")
-			.params(actor.workspaceId(), type, clean(filename), actor.userId())
+			.params(actor.workspaceId(), type, filename, actor.userId())
 			.query(UUID.class)
 			.single();
 	}
@@ -34,10 +37,11 @@ class ImportBatches {
 			.update();
 	}
 
-	boolean isUndone(Actor actor, UUID importId) {
-		return jdbc.sql("SELECT undone_at IS NOT NULL FROM import_batch WHERE workspace_id = ? AND id = ?")
+	Batch find(Actor actor, UUID importId) {
+		return jdbc
+			.sql("SELECT filename, undone_at IS NOT NULL AS undone FROM import_batch WHERE workspace_id = ? AND id = ?")
 			.params(actor.workspaceId(), importId)
-			.query(Boolean.class)
+			.query(Batch.class)
 			.optional()
 			.orElseThrow(() -> new NotFoundException("Import not found"));
 	}
@@ -48,7 +52,7 @@ class ImportBatches {
 			.update();
 	}
 
-	private static String clean(String filename) {
+	static String cleanFilename(String filename) {
 		String name = filename == null ? "" : filename.replaceAll("\\p{Cntrl}", "").strip();
 		if (name.isEmpty()) {
 			return "unnamed.csv";
