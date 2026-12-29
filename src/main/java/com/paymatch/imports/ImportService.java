@@ -18,6 +18,7 @@ import com.paymatch.ledger.LedgerImports;
 import com.paymatch.ledger.NewBankTransaction;
 import com.paymatch.ledger.NewInvoice;
 import com.paymatch.matching.ImportedDecisions;
+import com.paymatch.matching.MatchFinder;
 
 /** Each import either succeeds as a whole or changes nothing. */
 @Service
@@ -31,14 +32,17 @@ public class ImportService {
 
 	private final ImportedDecisions decisions;
 
+	private final MatchFinder matches;
+
 	private final AuditLog audit;
 
 	ImportService(WorkspaceLock lock, ImportBatches batches, LedgerImports ledger, ImportedDecisions decisions,
-			AuditLog audit) {
+			MatchFinder matches, AuditLog audit) {
 		this.lock = lock;
 		this.batches = batches;
 		this.ledger = ledger;
 		this.decisions = decisions;
+		this.matches = matches;
 		this.audit = audit;
 	}
 
@@ -112,6 +116,7 @@ public class ImportService {
 		batches.finish(importId, added, skipped.size());
 		audit.record(actor, AuditAction.IMPORT_ADDED, importId,
 				Map.of("rowsAdded", added, "rowsSkipped", skipped.size()));
+		matches.findMatches(actor);
 		return new ImportResult(importId, added, List.copyOf(skipped));
 	}
 
