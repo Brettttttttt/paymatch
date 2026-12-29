@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: paymatch
+  datasource:
+    url: ${PAYMATCH_DB_URL:jdbc:postgresql://localhost:5433/paymatch}
+    username: ${PAYMATCH_DB_USER:paymatch_web}
+    password: ${PAYMATCH_DB_PASSWORD:local-only}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  flyway:
+    user: ${PAYMATCH_DB_OWNER:paymatch_owner}
+    password: ${PAYMATCH_DB_OWNER_PASSWORD:local-only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the tables. Hibernate only checks that the classes match them.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.batch_size: 50
+        order_updates: true
+
+server:
+  # Only the live setup trusts a proxy to say who the visitor is.
+  forward-headers-strategy: ${PAYMATCH_FORWARD_HEADERS:none}
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: paymatch_session
+        http-only: true
+        same-site: lax
+        secure: ${PAYMATCH_SECURE_COOKIES:false}
+
+paymatch:
+  demo:
+    lifetime: 24h
+    max-active: 200
+    max-per-address-per-hour: 5
+  cleanup:
+    username: ${PAYMATCH_CLEANUP_USER:paymatch_janitor}
+    password: ${PAYMATCH_CLEANUP_PASSWORD:local-only}

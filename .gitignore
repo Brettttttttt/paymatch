@@ -11,3 +11,19 @@ target/
 .idea/
 *.iml
 .vscode/
+
+# Frontend
+node_modules/
+frontend/test-results/
+frontend/playwright-report/
+src/main/resources/static/
+
+# Server
+.env
+server/version.env
+server/backups/
+server/last-failure.log
+server/.deploy.lock
+infra/.terraform/
+infra/*.tfstate*
+infra/*.tfvars

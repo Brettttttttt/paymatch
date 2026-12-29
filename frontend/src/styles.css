@@ -1,0 +1,323 @@
+/*
+ * The colours come from a carbon-copy bill book, and each has one job:
+ * blue is money received (and anything to click), pink is an invoice, yellow is money nobody has explained.
+ */
+:root {
+  --ink: #14226b;
+  --soft-ink: #4b5791;
+  --desk: #edf1fc;
+  --sheet: #ffffff;
+  --line: #ccd5f3;
+  --money: #2747d8;
+  --money-dark: #1c35aa;
+  --invoice: #ffc2d1;
+  --unexplained: #ffd84a;
+  --explained: #a9bcfa;
+  --wrong: #a81f1a;
+  --round: 4px;
+  --side: clamp(1rem, 4vw, 3rem);
+  --edge: max(var(--side), calc((100% - 78rem) / 2 + var(--side)));
+  --quick: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
+  font-family: "Archivo Variable", Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--desk);
+  font-variant-numeric: tabular-nums;
+  scroll-padding-top: 1.5rem;
+  -webkit-tap-highlight-color: transparent;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; }
+p { text-wrap: pretty; }
+ul, ol, fieldset { padding: 0; border: 0; list-style: none; }
+h1, h2, h3 { font-stretch: 88%; text-wrap: balance; }
+h1 { font-size: 2.25rem; line-height: 1.1; font-weight: 750; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; line-height: 1.25; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+a { color: var(--money); text-underline-offset: 0.2em; }
+i { font-style: normal; }
+:focus-visible { outline: 3px solid var(--money); outline-offset: 3px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.loading { padding: 3rem; }
+
+button, .button {
+  font: inherit; font-weight: 650; min-height: 2.75rem; padding: 0.5rem 1.25rem; cursor: pointer; touch-action: manipulation;
+  color: #fff; background: var(--money); border: 2px solid var(--money); border-radius: var(--round);
+  transition: transform 140ms var(--quick), background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.button { display: inline-flex; align-items: center; text-decoration: none; }
+button:active:not(:disabled), .button:active { transform: scale(0.97); }
+button.second { color: var(--ink); background: transparent; border-color: var(--ink); }
+button.quiet { color: var(--money); background: transparent; border-color: transparent; padding-inline: 0.6rem; text-decoration: underline; text-underline-offset: 0.2em; }
+button.large { font-size: 1.2rem; min-height: 3.5rem; padding-inline: 2rem; }
+button:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled), .button:hover { background: var(--money-dark); border-color: var(--money-dark); }
+  button.second:hover:not(:disabled) { color: #fff; background: var(--ink); border-color: var(--ink); }
+  button.quiet:hover:not(:disabled) { color: var(--ink); background: var(--desk); border-color: transparent; }
+}
+
+label { display: grid; gap: 0.35rem; font-weight: 600; }
+input, select { font: inherit; font-weight: 400; width: 100%; min-height: 2.75rem; padding: 0.45rem 0.75rem; color: var(--ink); background: var(--sheet); border: 1px solid #7381bd; border-radius: var(--round); }
+input::placeholder { color: #5f6ba3; opacity: 1; }
+input[type="checkbox"], input[type="radio"] { width: 1.25rem; min-height: 1.25rem; accent-color: var(--money); }
+input[type="file"] { padding: 1.6rem 1rem; border: 2px dashed #7381bd; background: var(--desk); cursor: pointer; }
+input[type="file"]::file-selector-button { font: inherit; font-weight: 650; margin-right: 0.9rem; padding: 0.4rem 0.9rem; color: var(--ink); background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--round); cursor: pointer; }
+
+.sheet { background: var(--sheet); border-radius: var(--round); padding: 1.5rem 1.75rem; }
+.tag { display: inline-block; padding: 0 0.45rem; font-weight: 650; font-stretch: 88%; color: var(--ink); background: var(--invoice); border-radius: 2px; white-space: nowrap; }
+.swatch { display: inline-block; flex: none; width: 0.85rem; height: 0.85rem; border: 2px solid var(--ink); }
+.money-line > .money, .slab.money, .swatch.money { background: var(--money); }
+.money-line > .explained, .swatch.explained { background: var(--explained); }
+.money-line > .unexplained, .slab.unexplained, .swatch.unexplained { background: var(--unexplained); }
+.swatch.invoice { background: var(--invoice); }
+
+.skip { position: absolute; left: -999rem; z-index: 3; padding: 0.6rem 1rem; background: var(--sheet); }
+.skip:focus { left: 1rem; top: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 800; font-stretch: 88%; }
+.brand rect { stroke: var(--ink); stroke-width: 2; }
+.brand-invoice { fill: var(--invoice); }
+.brand-payment { fill: var(--money); }
+
+/* The frame around every screen */
+.top { display: flex; align-items: center; gap: 0.25rem 2rem; padding: 0.6rem var(--edge); background: var(--sheet); }
+.top nav { display: flex; flex: 1; gap: 0.25rem; }
+.top nav a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.45rem 0.8rem; color: var(--ink); font-weight: 550; text-decoration: none; border-radius: var(--round); }
+.top nav a.active { background: var(--desk); font-weight: 700; box-shadow: inset 0 -3px var(--money); }
+@media (hover: hover) and (pointer: fine) { .top nav a:hover { background: var(--desk); } }
+.who { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.workspace { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who button { flex: none; }
+.demo-note { padding: 0.45rem var(--edge); font-size: 0.94rem; background: var(--desk); }
+.money-line { position: relative; overflow: hidden; height: 0.7rem; background: var(--line); }
+.money-line > span { position: absolute; inset: 0; transform-origin: left; transition: transform 420ms var(--quick); }
+.money-status { background: var(--sheet); }
+.money-status p { display: flex; flex-wrap: wrap; gap: 0.15rem 1.75rem; padding: 0.5rem var(--edge) 0.6rem; font-size: 0.94rem; }
+.money-part { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+.page { max-width: 78rem; margin-inline: auto; padding: 2.25rem var(--side) 7rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.page > p { max-width: 44rem; }
+.page > section { display: grid; gap: 0.9rem; justify-items: start; }
+.intro { margin-top: -0.9rem; }
+.heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+/* A payment on top of its invoices, on one scale */
+.fit { display: grid; gap: 0.9rem; width: 100%; }
+.fit-picture { display: grid; }
+.fit-line { display: flex; }
+.fit-payment { position: relative; z-index: 1; margin-bottom: -2px; transition: transform 220ms var(--quick); }
+.slab { position: relative; flex: none; display: flex; align-items: center; height: 4.25rem; min-width: 4px; overflow: hidden; border: 2px solid var(--ink); container-type: inline-size; }
+.slab + .slab { border-left-width: 0; }
+.slab b { position: relative; padding-inline: 0.9rem; font-size: 1.15rem; font-stretch: 88%; white-space: nowrap; }
+@container (max-width: 6.2rem) { .slab b { visibility: hidden; } }
+.slab.money { color: #fff; }
+.slab.invoice { background: var(--invoice); }
+.slab.invoice b { padding: 0.05rem 0.45rem; margin-left: 0.5rem; background: var(--invoice); }
+.slab.nothing { width: 100%; border-style: dashed; border-color: #7381bd; }
+.carbon { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-45deg, var(--money) 0 2px, transparent 2px 8px); }
+.fit-picture.pressed .fit-payment { transform: translateY(calc(100% - 2px)); }
+.fit-facts { border-top: 1px solid var(--line); }
+.fit-facts li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.fit-facts li > :last-child { grid-column: 3; text-align: right; }
+.left-over { justify-self: end; padding: 0 0.4rem; background: var(--unexplained); }
+
+/* Review: the waiting payments beside the open one */
+.desk { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.queue ul { display: grid; gap: 0.4rem; }
+.queue button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; width: 100%; padding: 0.7rem 0.9rem; text-align: left; font-weight: 400; color: var(--ink); background: transparent; border-color: transparent; }
+.queue button[aria-current] { background: var(--sheet); border-color: var(--ink); }
+.queue strong { font-size: 1.2rem; font-stretch: 88%; line-height: 1.3; }
+.queue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue small { font-size: 0.88rem; color: var(--soft-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .queue button:hover:not(:disabled) { background: var(--sheet); border-color: var(--line); }
+  .queue button[aria-current]:hover:not(:disabled) { border-color: var(--ink); }
+}
+.payment { display: grid; gap: 1.25rem; }
+.payment header { overflow-wrap: anywhere; }
+.payment h2 { font-size: clamp(2.4rem, 5vw, 3.5rem); line-height: 1.05; font-weight: 800; font-stretch: 80%; }
+.suggestion { display: grid; gap: 0.9rem; }
+.suggestion + .suggestion { padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.actions.other { gap: 0 0.6rem; margin: 0 0 -0.5rem -0.6rem; }
+
+.guide { padding: 1.1rem 1.4rem 1.2rem; width: 100%; background: var(--explained); border-radius: var(--round); }
+.guide ol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 1rem 2rem; width: 100%; counter-reset: step; }
+.guide li { counter-increment: step; padding-left: 2.3rem; position: relative; }
+.guide li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; font-weight: 700; background: var(--sheet); border-radius: 2px; }
+.guide li.done::before { content: "✓"; color: #fff; background: var(--ink); }
+.guide button { display: block; margin-top: 0.5rem; }
+.guide button:disabled { opacity: 1; color: var(--ink); background: transparent; border: 2px dashed var(--ink); }
+.guide .proof { font-weight: 700; }
+.compare { margin-block: 0.4rem; border-collapse: collapse; font-size: 0.94rem; }
+.compare th, .compare td { padding: 0.1rem 0.9rem 0.1rem 0; text-align: left; font-weight: 400; white-space: nowrap; }
+.compare td { font-weight: 700; }
+
+.inline-form { display: grid; gap: 1rem; padding: 1.25rem; background: var(--desk); border-radius: var(--round); }
+.inline-form > label { max-width: 28rem; }
+.picker { max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; background: var(--sheet); border-radius: var(--round); }
+.picker li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--desk); }
+.pick { display: flex; flex: 1; align-items: center; gap: 0.8rem; min-height: 2.75rem; cursor: pointer; }
+.pick input { flex: none; }
+.pick small { display: block; font-size: 0.9rem; font-weight: 400; color: var(--soft-ink); }
+.amount { display: flex; align-items: center; gap: 0.4rem; }
+.amount input { width: 8rem; text-align: right; }
+.warning { justify-self: start; padding: 0.2rem 0.6rem; font-weight: 600; background: var(--unexplained); }
+
+.rows { width: 100%; background: var(--sheet); border-radius: var(--round); }
+.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 13rem auto; gap: 0.4rem 1.5rem; align-items: center; min-height: 4.2rem; padding: 0.7rem 1.4rem; }
+.rows > li + li { border-top: 1px solid var(--line); }
+.rows > li > div { display: grid; justify-items: start; overflow-wrap: anywhere; }
+.rows.invoices > li { grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) 4.5rem; }
+.rows.invoices > li > div:first-child { display: contents; }
+.rows.history > li { grid-template-columns: 3.4rem auto minmax(0, 1fr) auto; column-gap: 1rem; }
+.rows .tag { justify-self: start; }
+.rows .inline-form { grid-column: 1 / -1; }
+.rows .invoice-money { justify-items: stretch; }
+.paid-line { display: block; height: 0.7rem; margin-top: 0.3rem; overflow: hidden; background: var(--invoice); border: 2px solid var(--ink); }
+.paid-line > span { display: block; height: 100%; background: var(--money); transform-origin: left; }
+.swatch.blank { background: transparent; }
+.faded { color: var(--soft-ink); }
+.faded strong { font-weight: 500; }
+.rows > li > .confirm { grid-column: 1 / -1; justify-self: end; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.filters { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.filters fieldset { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
+.filters fieldset label { position: relative; cursor: pointer; }
+.filters fieldset input, .choices input { position: absolute; opacity: 0; }
+.filters fieldset span { display: grid; place-items: center; min-height: 2.75rem; padding-inline: 0.95rem; border-radius: var(--round); }
+.filters fieldset input:checked + span { color: #fff; background: var(--ink); }
+.filters input:focus-visible + span, .choices input:focus-visible + span { outline: 3px solid var(--money); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .filters fieldset input:not(:checked) + span:hover { background: var(--sheet); } }
+.search { flex: 0 1 19rem; }
+.uploads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; }
+.uploads form { display: grid; gap: 1rem; align-content: start; justify-items: start; }
+.uploads label { width: 100%; }
+.columns { font-weight: 650; }
+.pager { display: flex; align-items: center; gap: 1rem; }
+
+/* Overview */
+.headline { max-width: 19em; font-size: clamp(1.9rem, 4.2vw, 3.2rem); line-height: 1.12; font-weight: 500; font-stretch: 84%; text-wrap: balance; }
+.headline strong { font-weight: 800; }
+section.money { gap: 1.5rem; }
+section.money .money-line { width: 100%; height: 7rem; border: 2px solid var(--ink); }
+.money dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 2rem; width: 100%; }
+.money dt { display: flex; align-items: center; gap: 0.5rem; }
+.money dd { font-size: 1.7rem; font-weight: 750; font-stretch: 84%; line-height: 1.3; }
+.page > .check { grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-top: 1.5rem; padding: 1.5rem 1.75rem; gap: 1rem 2rem; background: var(--sheet); border-radius: var(--round); }
+.check > div:first-child { max-width: 40rem; }
+.check > .problem, .check > .outcome { grid-column: 1 / -1; width: 100%; }
+
+.problem { padding: 0.8rem 1.1rem; color: var(--wrong); background: #fdeceb; border: 2px solid var(--wrong); border-radius: var(--round); }
+.problem ul, .outcome ul { margin-top: 0.4rem; max-height: 14rem; overflow-y: auto; }
+.outcome { padding: 0.8rem 1.1rem; background: #dde5fe; border-radius: var(--round); }
+.empty { display: grid; gap: 0.4rem; justify-items: start; padding: 2.5rem 1.75rem; background: var(--sheet); border-radius: var(--round); }
+.empty h2 { font-size: 1.8rem; }
+/* At the top, because the next payment has its buttons at the bottom. */
+.notice { position: fixed; z-index: 3; inset: 4.2rem 0 auto; display: grid; justify-items: end; padding-inline: var(--edge); pointer-events: none; }
+.notice p { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.2rem; color: #fff; background: var(--ink); border-radius: var(--round); pointer-events: auto; transition: transform 260ms var(--quick), opacity 260ms ease; }
+@starting-style { .notice p { opacity: 0; transform: translateY(-60%); } }
+.notice button { min-width: 2.75rem; padding: 0.2rem 0.7rem; background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+.notice button[aria-label] { font-size: 1.3rem; text-decoration: none; }
+
+/* The welcome page */
+.welcome { background: var(--sheet); }
+.welcome-top { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem var(--edge); }
+.welcome-top nav { display: flex; gap: 0.5rem 1.75rem; }
+.welcome-top a { display: grid; place-items: center; min-height: 2.75rem; color: var(--ink); font-weight: 600; }
+.welcome section { padding-inline: var(--edge); }
+.welcome section > div:first-child { display: grid; gap: 1.1rem; justify-items: start; align-content: center; }
+.welcome h1 { font-size: clamp(3rem, 6.6vw, 6.1rem); line-height: 0.95; font-weight: 800; font-stretch: 76%; letter-spacing: -0.015em; }
+.welcome section h2 { font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.02; font-weight: 780; font-stretch: 80%; }
+.lead { font-size: 1.2rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; min-height: 100svh; padding-block: 6rem 3rem; background: var(--invoice); }
+.welcome .hero p { max-width: 34rem; }
+.welcome .example { display: grid; gap: 1.5rem; padding: 1.5rem; border: 2px solid var(--ink); }
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.choices legend { padding: 0; margin-bottom: 0.7rem; font-weight: 600; }
+.choices label { position: relative; cursor: pointer; }
+.choices span { display: grid; align-content: start; height: 100%; min-height: 4.4rem; padding: 0.6rem 0.75rem; font-weight: 400; font-size: 0.94rem; line-height: 1.3; border: 2px solid var(--line); border-radius: var(--round); transition: background-color 140ms ease, border-color 140ms ease; }
+.choices strong { font-size: 1.15rem; font-stretch: 88%; }
+.choices input:checked + span { color: #fff; background: var(--ink); border-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .choices input:not(:checked) + span:hover { border-color: var(--ink); } }
+.example .fit-facts li { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 1.5rem; }
+.example-result { display: grid; gap: 0.9rem; align-content: start; min-height: 19.5rem; }
+.statement-line { font-weight: 600; }
+.example .fit-payment { transition: transform 380ms var(--quick), opacity 200ms ease; }
+@starting-style { .example .fit-payment { opacity: 0; transform: translateY(-1.2rem); } }
+.promise { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 9vw, 8rem); }
+.promise p { max-width: 32rem; font-size: 1.1rem; }
+.promise table { width: 100%; border-collapse: collapse; }
+.promise th, .promise td { padding: 0.95rem 0.5rem 0.95rem 0; text-align: right; border-bottom: 1px solid var(--line); }
+.promise th:first-child { text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.promise td { font-size: 1.35rem; font-weight: 700; font-stretch: 84%; }
+.promise .total > * { border-bottom: 0; }
+.promise .total td { color: var(--money); }
+.promise.record { color: #fff; background: var(--ink); }
+.promise .rows { color: var(--ink); }
+.promise .rows > li { padding-block: 1.2rem; }
+.enter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: clamp(2rem, 6vw, 6rem); padding-block: clamp(4rem, 9vw, 7rem); background: var(--desk); }
+.enter p { max-width: 34rem; }
+.enter > div p { font-size: 1.1rem; }
+.enter form { display: grid; gap: 1rem; }
+.welcome .enter form h2 { font-size: 1.6rem; }
+.enter form button { justify-self: start; }
+
+@media (max-width: 64rem) {
+  .hero, .promise, .enter { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-block: 6.5rem 3rem; }
+  .guide ol { grid-template-columns: minmax(0, 1fr); }
+  .top nav { gap: 0; }
+  .top nav a svg { display: none; }
+}
+@media (max-width: 48rem) {
+  /* A control reached with the keyboard must not end up behind the bar at the bottom. */
+  :root { scroll-padding-bottom: 6rem; }
+  h1 { font-size: 2rem; }
+  .page { padding-block: 1.5rem 9rem; }
+  .top { justify-content: space-between; }
+  /* The screens move to the bottom edge, where a thumb reaches them. */
+  .top nav { position: fixed; z-index: 2; inset: auto 0 0; justify-content: space-around; padding: 0.25rem 0.25rem max(0.25rem, env(safe-area-inset-bottom)); background: var(--sheet); border-top: 2px solid var(--ink); }
+  .top nav a { flex: 1; flex-direction: column; justify-content: center; gap: 0.1rem; min-height: 3.4rem; padding: 0.2rem; font-size: 0.8rem; }
+  .top nav a.active { box-shadow: inset 0 3px var(--money); }
+  .top nav a svg { display: block; }
+  .notice { top: max(0.4rem, env(safe-area-inset-top)); justify-items: stretch; padding-inline: 0.5rem; }
+  .notice p { justify-content: space-between; }
+  .workspace.demo { display: none; }
+  .money-status p { gap: 0.1rem 1rem; font-size: 0.875rem; }
+  .filters fieldset { gap: 0; justify-content: space-between; width: 100%; }
+  .filters fieldset span { padding-inline: 0.6rem; }
+  /* Only the current step of the guide, so that the payment stays on the screen. */
+  .guide li:nth-child(2) { counter-set: step 2; }
+  .guide li:nth-child(3) { counter-set: step 3; }
+  .guide li.done:not(:last-child), .guide li:not(.done) ~ li { display: none; }
+  /* The waiting payments become a row to swipe through. */
+  .desk { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .queue { margin-inline: calc(-1 * var(--side)); overflow-x: auto; overscroll-behavior-x: contain; padding: 4px var(--side); }
+  .queue ul { display: flex; width: max-content; }
+  .queue li { width: 10.5rem; }
+  .queue button { background: #dfe6fb; }
+  .sheet { padding: 1.15rem; }
+  .fit-facts li { grid-template-columns: minmax(0, 1fr) auto; }
+  .fit-facts li > :first-child { grid-column: 1 / -1; }
+  .fit-facts li > :last-child { grid-column: 2; }
+  .slab { height: 3.6rem; }
+  .rows > li, .rows.invoices > li { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 1.15rem; }
+  .rows.invoices > li > div:first-child { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; width: 100%; }
+  .rows.invoices > li > .invoice-money { grid-column: 1 / -1; }
+  .rows.history > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rows.history time { grid-column: 1 / -1; margin-bottom: -0.3rem; font-size: 0.9rem; color: var(--soft-ink); }
+  .rows > li > span:empty { display: none; }
+  .rows.history .swatch { align-self: start; margin-top: 0.35rem; }
+  .search { flex-basis: 100%; }
+  .money dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  section.money .money-line { height: 5rem; }
+  .page > .check { grid-template-columns: minmax(0, 1fr); padding: 1.15rem; }
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome .example { padding: 1.1rem; }
+  .welcome-top nav { column-gap: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}

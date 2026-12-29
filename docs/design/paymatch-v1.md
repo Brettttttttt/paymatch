@@ -52,11 +52,16 @@ Browser (React) → Spring Boot application → PostgreSQL
 
 | Module | Job | Depends on |
 |---|---|---|
-| `identity` | Login, workspaces, demo creation and cleanup | none |
+| `identity` | Accounts, workspaces, and the workspace lock | none |
+| `demo` | Demo creation and cleanup | `imports` |
 | `imports` | Read and validate CSV files, skip duplicates, then start matching | `ledger`, `matching`, `audit` |
 | `ledger` | Own invoices and bank transactions, and enforce amount limits | none |
 | `matching` | Produce suggestions, handle decisions | `ledger`, `audit` |
 | `audit` | Record who did what | none |
+| `overview` | Totals and the books check | none |
+| `api` | HTTP endpoints, login sessions, and error format | all of them |
+
+Every module may also use `identity` for the current user and the workspace lock.
 
 Tools: Java 25 LTS, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway, PostgreSQL 18, React, TypeScript, Vite. Libraries are added in the step that first needs them.
 
@@ -70,6 +75,7 @@ Tools: Java 25 LTS, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway, P
 - Each bank row has exactly one of `money_in` or `money_out`.
 - Limits: 5 MB and 10,000 rows per file.
 - One invalid row rejects the whole file. The user sees every bad row number and the reason.
+- Invoice numbers are stored in capitals. The same number twice in one file is an error.
 - Rows already imported are skipped and listed, not treated as errors.
 - An invoice number that already exists with different details is an error, unless the existing invoice was voided.
 
@@ -83,7 +89,7 @@ Two genuine payments can look identical, so each row also gets an occurrence num
 
 ### Fixing mistakes
 
-**Undo an import:** allowed only while nothing from the file has a confirmed match or an active explanation. It deletes the file's rows and any unconfirmed matches that use them. The import record stays, marked as undone, and so does the history. Deleting the rows matters, because hidden rows would make the corrected file look like a duplicate.
+**Undo an import:** allowed only while nothing from the file has a confirmed match or an active explanation. It deletes the file's rows and any matches or explanations that use them and are no longer active, including reversed ones. The import record stays, marked as undone, and so does the history. Deleting the rows matters, because hidden rows would make the corrected file look like a duplicate.
 
 **Void an invoice:** allowed only while nothing is matched to it, and a reason is required. A voided invoice no longer counts as owed, and its number can be imported again.
 
@@ -102,9 +108,10 @@ Only incoming money that is neither fully matched nor explained is considered, a
 - Names are compared in capitals, without punctuation or "SDN BHD".
 - Rules 3 and 4 only consider payments from 7 days before the issue date to 120 days after it.
 - When rule 2 finds several invoices, the money goes to the earliest due date first.
+- If more than 10 invoices fit rule 4, none are suggested and the payment is left for a manual match.
 - Rejected combinations are not suggested again.
 - Before building these rules, study real bank descriptions from a personal statement. That file stays on the laptop.
-- Matching runs after each import and when the user clicks "Find matches".
+- Matching runs after each import, after each decision, and when the user clicks "Find matches".
 
 ## 6. Database
 
@@ -126,7 +133,7 @@ A match has one bank transaction and one or more allocations. That covers one pa
 
 **Explanation categories:** cash sale, owner's money, customer credit, or other. An explanation covers everything left on the payment, never part of it.
 
-**Match statuses:** `SUGGESTED`, then `CONFIRMED`, `REJECTED`, or `SUPERSEDED`. A `CONFIRMED` match can become `REVERSED`. A confirmed match is never deleted, only reversed. Undoing an import can delete unconfirmed ones.
+**Match statuses:** `SUGGESTED`, then `CONFIRMED`, `REJECTED`, or `SUPERSEDED`. A `CONFIRMED` match can become `REVERSED`. A confirmed match is never deleted, only reversed. Undoing an import can delete the others.
 
 Whether an invoice is open, partly paid, or paid is calculated from its two amounts and not stored separately.
 
@@ -145,11 +152,13 @@ These must always hold:
 2. If the match is already confirmed, return the same result and change nothing.
 3. Check the amounts again, because the suggestion may be old.
 4. Update the match, transaction, and invoices, then write the audit event.
-5. Mark other suggestions that no longer fit as `SUPERSEDED`.
+5. Find matches again. Suggestions that no longer fit become `SUPERSEDED`, and updated ones replace them.
 
 If any step fails, everything rolls back. Imports, undo, voiding, explanations, rejections, reversals, and bulk approvals take the same lock.
 
 Explaining a payment also marks its open suggestions as `SUPERSEDED`. An explanation can be reversed, which makes the money unexplained again.
+
+After a reversal, the same match can be suggested again. Rejecting it is what stops it from coming back.
 
 Locking the workspace means decisions within one business happen one at a time. That is slower than locking individual rows, but it is simple, avoids deadlocks, and suits a small team. Different businesses do not block each other.
 
@@ -177,16 +186,16 @@ The overview has a "Check the books" button that recalculates the last two guara
 | Method and path | Purpose |
 |---|---|
 | `POST /api/demo` | Create a demo workspace and log in |
-| `POST /api/login`, `POST /api/logout` | Session login |
+| `POST /api/login`, `POST /api/logout`, `GET /api/session` | Session login; who is signed in |
 | `POST /api/imports/invoices`, `POST /api/imports/bank-transactions` | Upload CSV |
 | `GET /api/imports`, `POST /api/imports/{id}/undo` | List imports; undo one |
 | `POST /api/demo/reimport` | Import the sample bank file again |
 | `GET /api/overview`, `POST /api/overview/check` | Totals and books check |
-| `GET /api/invoices`, `GET /api/bank-transactions` | Filtered, paged lists |
+| `GET /api/invoices`, `GET /api/bank-transactions` | Filtered, paged lists; each payment comes with its suggestions |
 | `POST /api/invoices/{id}/void` | Void an invoice |
 | `POST /api/bank-transactions/{id}/explain`, `POST /api/explanations/{id}/reverse` | Explain money; reverse it |
 | `POST /api/matches/find` | Run matching |
-| `GET /api/matches`, `POST /api/matches` | List matches; create a manual one |
+| `POST /api/matches` | Create a manual match |
 | `POST /api/matches/{id}/confirm`, `/reject`, `/reverse` | Decide |
 | `POST /api/matches/confirm-strong` | Approve all strong suggestions |
 | `GET /api/history` | Audit events |
@@ -198,6 +207,7 @@ Errors use one JSON format with a code, a readable message, and row errors where
 - "Try the demo" creates a private workspace with the sample files already imported and matches suggested. It is deleted after 24 hours by a cleanup job with its own database role.
 - Demo users cannot upload files, so nobody puts real bank data in a public demo.
 - Limits: 5 demos per IP address per hour, and 200 active demos.
+- Logins are limited to 10 attempts per email and address, and 100 per address, every 15 minutes.
 - Public sign-up is closed. Accounts for trial users are created by hand.
 - Trial users must use anonymized data in V1.
 - The workspace always comes from the login session, never from the request.
