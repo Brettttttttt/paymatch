@@ -39,21 +39,26 @@ public class Overview {
 				    SELECT a.invoice_id, m.bank_transaction_id, a.amount_minor
 				    FROM payment_match m JOIN match_allocation a ON a.payment_match_id = m.id
 				    WHERE m.workspace_id = :workspace AND m.status = 'CONFIRMED'
+				), paid AS (
+				    SELECT invoice_id, sum(amount_minor)::bigint AS total FROM part GROUP BY invoice_id
+				), matched AS (
+				    SELECT bank_transaction_id, sum(amount_minor)::bigint AS total FROM part GROUP BY bank_transaction_id
 				), stored AS (
 				    SELECT 'Paid on invoice ' || i.invoice_number AS record, i.allocated_minor AS stored_minor,
-				           (SELECT coalesce(sum(p.amount_minor), 0)::bigint FROM part p WHERE p.invoice_id = i.id)
-				               AS recalculated_minor
-				    FROM invoice i WHERE i.workspace_id = :workspace
+				           coalesce(p.total, 0) AS recalculated_minor
+				    FROM invoice i LEFT JOIN paid p ON p.invoice_id = i.id
+				    WHERE i.workspace_id = :workspace
 				    UNION ALL
 				    SELECT 'Matched on payment ' || t.booked_on || ' ' || t.description, t.allocated_minor,
-				           (SELECT coalesce(sum(p.amount_minor), 0)::bigint FROM part p
-				            WHERE p.bank_transaction_id = t.id)
-				    FROM bank_transaction t WHERE t.workspace_id = :workspace
+				           coalesce(m.total, 0)
+				    FROM bank_transaction t LEFT JOIN matched m ON m.bank_transaction_id = t.id
+				    WHERE t.workspace_id = :workspace
 				    UNION ALL
 				    SELECT 'Explained on payment ' || t.booked_on || ' ' || t.description, t.explained_minor,
-				           (SELECT coalesce(sum(e.amount_minor), 0)::bigint FROM money_explanation e
-				            WHERE e.bank_transaction_id = t.id AND e.reversed_at IS NULL)
-				    FROM bank_transaction t WHERE t.workspace_id = :workspace
+				           coalesce(e.amount_minor, 0)
+				    FROM bank_transaction t
+				    LEFT JOIN money_explanation e ON e.bank_transaction_id = t.id AND e.reversed_at IS NULL
+				    WHERE t.workspace_id = :workspace
 				)
 				SELECT record, stored_minor, recalculated_minor FROM stored
 				WHERE stored_minor <> recalculated_minor

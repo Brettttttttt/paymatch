@@ -93,15 +93,21 @@ class ExplanationsAndVoidingTest extends DecisionTest {
 	}
 
 	@Test
-	void checkingTheBooksFindsAWrongTotal() {
-		setPaid("INV-005", 100);
-		assertThat(overview.checkTheBooks(actor)).containsExactly(new Difference("Paid on invoice INV-005", 100, 0));
-		setPaid("INV-005", 0);
-	}
+	void checkingTheBooksFindsEveryKindOfWrongTotal() {
+		UUID deposit = books.payment("CASH DEPOSIT");
+		jdbc.sql("UPDATE invoice SET allocated_minor = 100 WHERE id = ?").param(books.invoice("INV-005")).update();
+		jdbc.sql("UPDATE bank_transaction SET allocated_minor = 200, explained_minor = 300 WHERE id = ?")
+			.param(deposit)
+			.update();
 
-	private void setPaid(String invoiceNumber, long amount) {
-		jdbc.sql("UPDATE invoice SET allocated_minor = ? WHERE id = ?")
-			.params(amount, books.invoice(invoiceNumber))
+		assertThat(overview.checkTheBooks(actor)).containsExactly(
+				new Difference("Explained on payment 2027-01-25 CASH DEPOSIT", 300, 0),
+				new Difference("Matched on payment 2027-01-25 CASH DEPOSIT", 200, 0),
+				new Difference("Paid on invoice INV-005", 100, 0));
+
+		jdbc.sql("UPDATE invoice SET allocated_minor = 0 WHERE workspace_id = ?").param(actor.workspaceId()).update();
+		jdbc.sql("UPDATE bank_transaction SET allocated_minor = 0, explained_minor = 0 WHERE id = ?")
+			.param(deposit)
 			.update();
 	}
 
