@@ -8,3 +8,12 @@ spring:
   flyway:
     user: ${PAYMATCH_DB_OWNER:paymatch_owner}
     password: ${PAYMATCH_DB_OWNER_PASSWORD:local-only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the tables. Hibernate only checks that the classes match them.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.batch_size: 50
+        order_updates: true
