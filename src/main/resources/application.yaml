@@ -23,6 +23,8 @@ spring:
         order_updates: true
 
 server:
+  # Only the live setup trusts a proxy to say who the visitor is.
+  forward-headers-strategy: ${PAYMATCH_FORWARD_HEADERS:none}
   servlet:
     session:
       timeout: 8h

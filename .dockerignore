@@ -1,0 +1,10 @@
+*
+!.mvn
+!mvnw
+!pom.xml
+!src
+!frontend
+frontend/node_modules
+frontend/test-results
+frontend/playwright-report
+src/main/resources/static

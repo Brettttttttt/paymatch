@@ -1,0 +1,13 @@
+# Caddy gets and renews the HTTPS certificate by itself.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	request_body {
+		max_size 7MB
+	}
+	# These file names change whenever their content does, so browsers can keep them.
+	header /assets/* >Cache-Control "public, max-age=31536000, immutable"
+	reverse_proxy app:8080 {
+		# During a release, requests wait for the new version instead of failing.
+		lb_try_duration 40s
+	}
+}

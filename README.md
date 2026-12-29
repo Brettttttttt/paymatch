@@ -2,7 +2,7 @@
 
 PayMatch checks whether a business was paid correctly. It compares invoices with a bank statement, suggests which payment belongs to which invoice, and shows the money nobody can explain.
 
-**Status:** version 1 is in progress. The engine, login, API, and screens work. A live demo comes next.
+**Status:** version 1 is in progress. Everything works locally, and the live demo is being set up.
 
 ## Run the tests
 
@@ -34,6 +34,16 @@ Sign-up is closed, so accounts are made from the command line. The password need
     ./mvnw -DskipTests package
     PAYMATCH_NEWACCOUNT_PASSWORD='choose a long password' java -jar target/paymatch-0.0.1-SNAPSHOT.jar \
         --server.port=0 --paymatch.new-account.email=you@example.com "--paymatch.new-account.workspace=Your business"
+
+## How a release works
+
+1. A pull request is merged into `main`.
+2. GitHub runs the Java tests, the website and browser tests, and a rehearsal of the live setup.
+3. If all of them pass, GitHub builds one image, named after the commit, and asks the server to release it.
+4. The server backs up the database, starts the new version, and waits until it is healthy.
+5. If the new version does not start, the server goes back to the previous one.
+
+[Running the live server](docs/live-server.md) explains setup, backups, and what to do when something is wrong.
 
 ## Design
 
