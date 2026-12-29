@@ -11,3 +11,9 @@ target/
 .idea/
 *.iml
 .vscode/
+
+# Frontend
+node_modules/
+frontend/test-results/
+frontend/playwright-report/
+src/main/resources/static/

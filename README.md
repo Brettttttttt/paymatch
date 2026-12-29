@@ -2,7 +2,7 @@
 
 PayMatch checks whether a business was paid correctly. It compares invoices with a bank statement, suggests which payment belongs to which invoice, and shows the money nobody can explain.
 
-**Status:** version 1 is in progress. The engine, login, and API work. The screens come next, then a live demo.
+**Status:** version 1 is in progress. The engine, login, API, and screens work. A live demo comes next.
 
 ## Run the tests
 
@@ -10,12 +10,20 @@ You need Java 25 and Docker.
 
     ./mvnw verify
 
+The website has its own quick tests, and a browser test that follows the whole demo. The browser test needs Node.js 22, Google Chrome, and the steps under "Run it locally" up to the packaging step.
+
+    cd frontend
+    npm test
+    npm run demo-test
+
 ## Run it locally
 
     docker compose up -d --wait
-    ./mvnw spring-boot:run
+    (cd frontend && npm ci && npm run build)
+    ./mvnw -DskipTests package
+    java -jar target/paymatch-0.0.1-SNAPSHOT.jar
 
-Then open http://localhost:8080/actuator/health. It should say `UP`.
+Open http://localhost:8080 and choose "Try the demo". While changing the website, `npm run dev` in `frontend` shows each edit at once.
 
 The passwords in `compose.yaml` are for local development only.
 
