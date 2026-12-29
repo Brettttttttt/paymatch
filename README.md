@@ -2,7 +2,7 @@
 
 PayMatch checks whether a business was paid correctly. It compares invoices with a bank statement, suggests which payment belongs to which invoice, and shows the money nobody can explain.
 
-**Status:** version 1 is in progress. Invoices and bank statements can be imported and undone, and payments get suggested matches with a reason. There are no screens or API yet.
+**Status:** version 1 is in progress. The engine works: it imports invoices and bank statements, suggests matches, and records decisions safely. Login, screens, and a live demo come next.
 
 ## Run the tests
 

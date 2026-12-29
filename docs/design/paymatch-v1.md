@@ -108,7 +108,7 @@ Only incoming money that is neither fully matched nor explained is considered, a
 - If more than 10 invoices fit rule 4, none are suggested and the payment is left for a manual match.
 - Rejected combinations are not suggested again.
 - Before building these rules, study real bank descriptions from a personal statement. That file stays on the laptop.
-- Matching runs after each import and when the user clicks "Find matches".
+- Matching runs after each import, after each decision, and when the user clicks "Find matches".
 
 ## 6. Database
 
@@ -149,11 +149,13 @@ These must always hold:
 2. If the match is already confirmed, return the same result and change nothing.
 3. Check the amounts again, because the suggestion may be old.
 4. Update the match, transaction, and invoices, then write the audit event.
-5. Mark other suggestions that no longer fit as `SUPERSEDED`.
+5. Find matches again. Suggestions that no longer fit become `SUPERSEDED`, and updated ones replace them.
 
 If any step fails, everything rolls back. Imports, undo, voiding, explanations, rejections, reversals, and bulk approvals take the same lock.
 
 Explaining a payment also marks its open suggestions as `SUPERSEDED`. An explanation can be reversed, which makes the money unexplained again.
+
+After a reversal, the same match can be suggested again. Rejecting it is what stops it from coming back.
 
 Locking the workspace means decisions within one business happen one at a time. That is slower than locking individual rows, but it is simple, avoids deadlocks, and suits a small team. Different businesses do not block each other.
 
