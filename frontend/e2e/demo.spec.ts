@@ -89,7 +89,7 @@ test("a wrong invoice can be voided with a reason", async ({ page }) => {
 
   await page.getByText("Voided", { exact: true }).first().click();
   await expect(page.getByText("Sent to the wrong customer")).toBeVisible();
-  await expect(page.getByText("INV-001")).toBeHidden();
+  await expect(page.getByRole("listitem").filter({ hasText: "INV-001" })).toHaveCount(0);
 });
 
 test("a list that loads during a change does not keep the old answer", async ({ page }) => {
