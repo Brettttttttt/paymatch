@@ -23,7 +23,8 @@ resource "aws_lightsail_key_pair" "admin" {
 }
 
 resource "aws_lightsail_instance" "server" {
-  name              = "paymatch"
+  # Lightsail names are unique across servers, addresses, and disks.
+  name              = "paymatch-server"
   availability_zone = "${var.region}a"
   blueprint_id      = "ubuntu_24_04"
   bundle_id         = var.bundle

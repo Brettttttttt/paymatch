@@ -13,7 +13,7 @@ You need Terraform, the AWS CLI signed in to your account, and an SSH key.
 3. Point your domain at the address that Terraform prints.
 4. Make a separate key for releases: `ssh-keygen -t ed25519 -N '' -f release-key`
 5. Prepare the server: `server/install.sh <server address> <domain> ghcr.io/<owner>/<repository> release-key.pub`
-6. In the GitHub repository, add the secret `DEPLOY_KEY` (the private key), and the variables `SITE_ADDRESS`, `DEPLOY_HOST_KEY` (from `ssh-keyscan -t ed25519 <server address>`), and `DEPLOY_HOST`. Add `DEPLOY_HOST` last, because it switches releases on.
+6. In the GitHub repository, add the secret `DEPLOY_KEY` (the private key), and the variables `SITE_ADDRESS`, `DEPLOY_HOST_KEY` (the key type and key from `ssh-keyscan -t ed25519 <server address>`, after comparing the fingerprint with the one AWS shows), and `DEPLOY_HOST`. Add `DEPLOY_HOST` last, because it switches releases on.
 
 Keep `infra/terraform.tfstate` safe. Terraform uses it to know which server is yours.
 

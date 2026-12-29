@@ -17,5 +17,6 @@ cat >/etc/ssh/sshd_config.d/10-paymatch.conf <<'SSH'
 PasswordAuthentication no
 PermitRootLogin no
 SSH
-systemctl reload ssh
+# Ubuntu starts SSH when somebody connects, so it may not be running yet.
+systemctl try-reload-or-restart ssh
 install -d -m 755 /opt/paymatch
