@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import com.paymatch.identity.Actor;
+
 /** Inserts valid rows, so each test only spells out what it is about. */
 class TestData {
 
@@ -15,6 +17,11 @@ class TestData {
 
 	UUID workspace() {
 		return insert("INSERT INTO workspace (name) VALUES ('Kedai Aman') RETURNING id");
+	}
+
+	Actor actor() {
+		UUID workspace = workspace();
+		return new Actor(workspace, user(workspace));
 	}
 
 	UUID user(UUID workspace) {
