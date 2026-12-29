@@ -105,6 +105,7 @@ Only incoming money that is neither fully matched nor explained is considered, a
 - Names are compared in capitals, without punctuation or "SDN BHD".
 - Rules 3 and 4 only consider payments from 7 days before the issue date to 120 days after it.
 - When rule 2 finds several invoices, the money goes to the earliest due date first.
+- If more than 10 invoices fit rule 4, none are suggested and the payment is left for a manual match.
 - Rejected combinations are not suggested again.
 - Before building these rules, study real bank descriptions from a personal statement. That file stays on the laptop.
 - Matching runs after each import and when the user clicks "Find matches".
