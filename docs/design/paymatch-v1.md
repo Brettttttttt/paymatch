@@ -58,6 +58,8 @@ Browser (React) → Spring Boot application → PostgreSQL
 | `matching` | Produce suggestions, handle decisions | `ledger`, `audit` |
 | `audit` | Record who did what | none |
 
+Every module may also use `identity` for the current user and the workspace lock.
+
 Tools: Java 25 LTS, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway, PostgreSQL 18, React, TypeScript, Vite. Libraries are added in the step that first needs them.
 
 ## 4. Import files
@@ -70,6 +72,7 @@ Tools: Java 25 LTS, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway, P
 - Each bank row has exactly one of `money_in` or `money_out`.
 - Limits: 5 MB and 10,000 rows per file.
 - One invalid row rejects the whole file. The user sees every bad row number and the reason.
+- Invoice numbers are stored in capitals. The same number twice in one file is an error.
 - Rows already imported are skipped and listed, not treated as errors.
 - An invoice number that already exists with different details is an error, unless the existing invoice was voided.
 
@@ -83,7 +86,7 @@ Two genuine payments can look identical, so each row also gets an occurrence num
 
 ### Fixing mistakes
 
-**Undo an import:** allowed only while nothing from the file has a confirmed match or an active explanation. It deletes the file's rows and any unconfirmed matches that use them. The import record stays, marked as undone, and so does the history. Deleting the rows matters, because hidden rows would make the corrected file look like a duplicate.
+**Undo an import:** allowed only while nothing from the file has a confirmed match or an active explanation. It deletes the file's rows and any matches or explanations that use them and are no longer active, including reversed ones. The import record stays, marked as undone, and so does the history. Deleting the rows matters, because hidden rows would make the corrected file look like a duplicate.
 
 **Void an invoice:** allowed only while nothing is matched to it, and a reason is required. A voided invoice no longer counts as owed, and its number can be imported again.
 
@@ -126,7 +129,7 @@ A match has one bank transaction and one or more allocations. That covers one pa
 
 **Explanation categories:** cash sale, owner's money, customer credit, or other. An explanation covers everything left on the payment, never part of it.
 
-**Match statuses:** `SUGGESTED`, then `CONFIRMED`, `REJECTED`, or `SUPERSEDED`. A `CONFIRMED` match can become `REVERSED`. A confirmed match is never deleted, only reversed. Undoing an import can delete unconfirmed ones.
+**Match statuses:** `SUGGESTED`, then `CONFIRMED`, `REJECTED`, or `SUPERSEDED`. A `CONFIRMED` match can become `REVERSED`. A confirmed match is never deleted, only reversed. Undoing an import can delete the others.
 
 Whether an invoice is open, partly paid, or paid is calculated from its two amounts and not stored separately.
 
