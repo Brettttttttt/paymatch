@@ -92,7 +92,7 @@ class MatchingRules {
 					"Names " + numbers + ", and the amount equals what is owed", allocate(paid, invoices));
 		}
 		String difference = paid < owed ? Money.format(owed - paid) + " would still be owed"
-				: Money.format(paid - owed) + " more than is owed";
+				: "pays " + Money.format(paid - owed) + " more than is owed";
 		return new Suggestion(payment.id(), 2, Confidence.LIKELY, "Names " + numbers + ", but " + difference,
 				allocate(paid, invoices));
 	}

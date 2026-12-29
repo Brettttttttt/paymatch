@@ -53,7 +53,7 @@ class MatchingRulesTest {
 	void rule2OverpaymentLeavesTheExtraMoneyUnmatched() {
 		assertThat(suggest(payment("INV-1", 52_000), first)).singleElement().satisfies(match -> {
 			assertThat(match.rule()).isEqualTo(2);
-			assertThat(match.reason()).isEqualTo("Names INV-1, but RM20.00 more than is owed");
+			assertThat(match.reason()).isEqualTo("Names INV-1, but pays RM20.00 more than is owed");
 			assertThat(match.allocations()).isEqualTo(Map.of(first.id(), 50_000L));
 		});
 	}
