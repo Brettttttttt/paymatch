@@ -31,6 +31,10 @@ Run these on the server, in `/opt/paymatch`:
 
 A backup runs every night, and the newest 14 are kept. AWS also keeps daily copies of the whole disk for a week, in case the server itself is lost.
 
+After a big change, follow the whole demo on the live site from `frontend`. It uses one of the 5 demos an hour that your address gets:
+
+    SITE=https://<domain> npx playwright test -g "every payment"
+
 ## When something is wrong
 
 - **A release failed:** the previous version is already running again. Read `last-failure.log`.

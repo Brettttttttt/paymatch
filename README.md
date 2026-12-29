@@ -2,7 +2,7 @@
 
 PayMatch checks whether a business was paid correctly. It compares invoices with a bank statement, suggests which payment belongs to which invoice, and shows the money nobody can explain.
 
-**Status:** version 1 is in progress. Everything works locally, and the live demo is being set up.
+**[Try the live demo](https://paymatch.47-130-254-54.sslip.io)**. It needs no sign-up, uses made-up data, and is deleted after 24 hours.
 
 ## Run the tests
 
