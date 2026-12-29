@@ -52,11 +52,14 @@ Browser (React) → Spring Boot application → PostgreSQL
 
 | Module | Job | Depends on |
 |---|---|---|
-| `identity` | Login, workspaces, demo creation and cleanup | none |
+| `identity` | Accounts, workspaces, and the workspace lock | none |
+| `demo` | Demo creation and cleanup | `imports` |
 | `imports` | Read and validate CSV files, skip duplicates, then start matching | `ledger`, `matching`, `audit` |
 | `ledger` | Own invoices and bank transactions, and enforce amount limits | none |
 | `matching` | Produce suggestions, handle decisions | `ledger`, `audit` |
 | `audit` | Record who did what | none |
+| `overview` | Totals and the books check | none |
+| `api` | HTTP endpoints, login sessions, and error format | all of them |
 
 Every module may also use `identity` for the current user and the workspace lock.
 
@@ -183,16 +186,16 @@ The overview has a "Check the books" button that recalculates the last two guara
 | Method and path | Purpose |
 |---|---|
 | `POST /api/demo` | Create a demo workspace and log in |
-| `POST /api/login`, `POST /api/logout` | Session login |
+| `POST /api/login`, `POST /api/logout`, `GET /api/session` | Session login; who is signed in |
 | `POST /api/imports/invoices`, `POST /api/imports/bank-transactions` | Upload CSV |
 | `GET /api/imports`, `POST /api/imports/{id}/undo` | List imports; undo one |
 | `POST /api/demo/reimport` | Import the sample bank file again |
 | `GET /api/overview`, `POST /api/overview/check` | Totals and books check |
-| `GET /api/invoices`, `GET /api/bank-transactions` | Filtered, paged lists |
+| `GET /api/invoices`, `GET /api/bank-transactions` | Filtered, paged lists; each payment comes with its suggestions |
 | `POST /api/invoices/{id}/void` | Void an invoice |
 | `POST /api/bank-transactions/{id}/explain`, `POST /api/explanations/{id}/reverse` | Explain money; reverse it |
 | `POST /api/matches/find` | Run matching |
-| `GET /api/matches`, `POST /api/matches` | List matches; create a manual one |
+| `POST /api/matches` | Create a manual match |
 | `POST /api/matches/{id}/confirm`, `/reject`, `/reverse` | Decide |
 | `POST /api/matches/confirm-strong` | Approve all strong suggestions |
 | `GET /api/history` | Audit events |
@@ -204,6 +207,7 @@ Errors use one JSON format with a code, a readable message, and row errors where
 - "Try the demo" creates a private workspace with the sample files already imported and matches suggested. It is deleted after 24 hours by a cleanup job with its own database role.
 - Demo users cannot upload files, so nobody puts real bank data in a public demo.
 - Limits: 5 demos per IP address per hour, and 200 active demos.
+- Logins are limited to 10 attempts per email and address, and 100 per address, every 15 minutes.
 - Public sign-up is closed. Accounts for trial users are created by hand.
 - Trial users must use anonymized data in V1.
 - The workspace always comes from the login session, never from the request.
